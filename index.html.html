@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>論理探偵 — Logic Detective</title>
+<style>
+  :root {
+    --navy:       #0f1c2e;
+    --navy-mid:   #1a2d45;
+    --navy-light: #243b55;
+    --gold:       #c9a84c;
+    --gold-light: #e8c96e;
+    --cream:      #f5f0e8;
+    --cream-light:#faf8f4;
+    --gray:       #8899aa;
+    --gray-light: #cdd8e3;
+    --red:        #c0392b;
+    --green:      #27ae60;
+    --accent:     #4a90d9;
+    --purple:     #8e44ad;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Helvetica Neue', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+    background: var(--navy);
+    color: var(--cream);
+    min-height: 100vh;
+  }
+  .screen { display: none; min-height: 100vh; padding: 16px; }
+  .screen.active { display: block; }
+  .center-wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 0;
+  }
+  /* Logo */
+  .logo-subtitle { font-family: Georgia, serif; font-size: 11px; letter-spacing: 6px; color: var(--gold); text-transform: uppercase; margin-bottom: 4px; text-align: center; }
+  .logo-title    { font-family: Georgia, serif; font-size: 36px; font-weight: bold; color: var(--cream); letter-spacing: 4px; text-shadow: 0 2px 12px rgba(201,168,76,0.3); text-align: center; }
+  .logo-divider  { font-family: Georgia, serif; font-size: 11px; letter-spacing: 3px; color: var(--gray); margin-top: 4px; text-align: center; }
+  /* Card */
+  .card {
+    background: var(--navy-mid);
+    border: 1px solid var(--navy-light);
+    border-radius: 12px;
+    padding: 20px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .card-label { color: var(--gold); font-size: 10px; letter-spacing: 2px; margin-bottom: 8px; }
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 8px; padding: 12px 24px; font-size: 15px; font-weight: bold;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; font-family: inherit;
+  }
+  .btn-primary   { background: var(--gold);     color: var(--navy); }
+  .btn-primary:hover   { background: var(--gold-light); }
+  .btn-secondary { background: var(--navy-light); color: var(--cream); }
+  .btn-secondary:hover { background: #2d4a6a; }
+  .btn-ghost     { background: transparent; color: var(--gray); }
+  .btn-ghost:hover     { background: var(--navy-light); }
+  .btn:disabled  { opacity: 0.5; cursor: not-allowed; }
+  .btn-full      { width: 100%; display: block; }
+  /* Input */
+  .text-input {
+    width: 100%; background: var(--navy); border: 1px solid var(--navy-light);
+    border-radius: 8px; padding: 12px 16px; color: var(--cream); font-size: 16px;
+    outline: none; margin-bottom: 16px; font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .text-input:focus { border-color: var(--gold); }
+  /* Tag */
+  .case-tag {
+    display: inline-block; border-radius: 4px; padding: 2px 8px;
+    font-size: 11px; font-weight: bold; letter-spacing: 1px;
+  }
+  /* Menu grid */
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 480px; }
+  .menu-btn {
+    background: var(--navy-mid); border: 2px solid var(--navy-light);
+    border-radius: 12px; padding: 20px; cursor: pointer; text-align: center;
+    transition: border-color 0.2s; color: inherit; font-family: inherit;
+  }
+  .menu-btn:hover { border-color: var(--gold); }
+  .menu-btn .icon { font-size: 32px; margin-bottom: 8px; }
+  .menu-btn .label { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+  .menu-btn .sub   { color: var(--gray); font-size: 12px; }
+  /* Suspects grid */
+  .suspects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+  .suspect-card { background: var(--navy); border-radius: 8px; padding: 8px; text-align: center; }
+  .suspect-card .s-icon { font-size: 20px; }
+  .suspect-card .s-name { font-weight: bold; font-size: 12px; color: var(--cream); }
+  .suspect-card .s-desc { color: var(--gray); font-size: 10px; }
+  /* Testimony */
+  .testimony { background: var(--navy); border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; color: var(--cream); font-size: 13px; line-height: 1.6; }
+  /* Hint box */
+  .hint-box { background: rgba(74,144,217,0.13); border: 1px solid rgba(74,144,217,0.33); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; color: var(--accent); font-size: 12px; }
+  /* Choice buttons */
+  .choice-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--navy-mid); border: 2px solid var(--navy-light);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 8px;
+    cursor: pointer; text-align: left; color: var(--cream);
+    font-size: 14px; transition: all 0.2s; line-height: 1.5; font-family: inherit;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(74,144,217,0.13); }
+  .choice-btn:disabled { cursor: default; }
+  .choice-btn .choice-id {
+    min-width: 28px; height: 28px; border-radius: 6px; display: flex;
+    align-items: center; justify-content: center; font-size: 13px; font-weight: bold; flex-shrink: 0;
+    background: rgba(36,59,85,0.5); border: 1px solid var(--navy-light);
+  }
+  .choice-btn.correct { background: rgba(39,174,96,0.13); border-color: var(--green); color: #2ecc71; }
+  .choice-btn.correct .choice-id { background: rgba(39,174,96,0.2); border-color: var(--green); color: #2ecc71; }
+  .choice-btn.wrong   { background: rgba(192,57,43,0.13);  border-color: var(--red);   color: #e74c3c; }
+  .choice-btn.wrong   .choice-id { background: rgba(192,57,43,0.2);  border-color: var(--red);   color: #e74c3c; }
+  .choice-mark { margin-left: auto; flex-shrink: 0; }
+  /* Progress bar */
+  .progress-wrap { width: 100%; height: 4px; background: var(--navy-mid); border-radius: 2px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill  { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.4s; }
+  /* Timer bar */
+  .timer-wrap { width: 100%; height: 8px; background: var(--navy-mid); border-radius: 4px; overflow: hidden; }
+  .timer-fill  { height: 100%; border-radius: 4px; transition: width 1s linear, background 0.3s; }
+  /* Result banner */
+  .result-banner {
+    border-radius: 10px; padding: 12px 16px; text-align: center;
+    font-weight: bold; font-size: 16px; margin-bottom: 12px;
+  }
+  /* Explanation blocks */
+  .expl-main  { background: var(--navy); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .expl-math  { background: rgba(142,68,173,0.13); border: 1px solid rgba(142,68,173,0.33); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .expl-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .expl-can   { background: rgba(39,174,96,0.13);  border: 1px solid rgba(39,174,96,0.33);  border-radius: 8px; padding: 8px; }
+  .expl-cant  { background: rgba(192,57,43,0.13); border: 1px solid rgba(192,57,43,0.33); border-radius: 8px; padding: 8px; }
+  /* Rank badge */
+  .rank-badge { display: inline-flex; flex-direction: column; align-items: center; border-radius: 16px; padding: 20px 40px; border-width: 3px; border-style: solid; }
+  .rank-letter { font-family: Georgia, serif; font-size: 48px; font-weight: bold; line-height: 1; }
+  .rank-label  { font-size: 16px; margin-top: 4px; letter-spacing: 2px; }
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; text-align: center; }
+  .stat-val  { font-size: 24px; font-weight: bold; }
+  .stat-lbl  { color: var(--gray); font-size: 12px; }
+  /* Per-question result rows */
+  .q-result-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--navy-light); }
+  .q-result-row:last-child { border-bottom: none; }
+  /* Case file list item */
+  .casefile-item {
+    display: block; width: 100%; background: var(--navy-mid);
+    border: 1px solid var(--navy-light); border-radius: 12px;
+    padding: 16px; margin-bottom: 12px; cursor: pointer;
+    text-align: left; color: inherit; font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .casefile-item:hover { border-color: var(--gold); }
+  /* How-to concept grid */
+  .concept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .concept-card { background: var(--navy); border-radius: 8px; padding: 12px; }
+  .concept-card .c-icon { font-size: 20px; margin-bottom: 4px; }
+  .concept-card .c-title { color: var(--cream); font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+  .concept-card .c-desc  { color: var(--gray); font-size: 12px; }
+  /* Rank row */
+  .rank-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .rank-chip { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 15px; flex-shrink: 0; }
+  /* Hiscore tag */
+  .hiscore-tag { background: var(--navy-mid); border-radius: 8px; padding: 6px 16px; font-size: 12px; color: var(--gold); margin-bottom: 24px; }
+  /* Nav buttons row */
+  .nav-row { display: flex; gap: 12px; justify-content: center; padding-bottom: 32px; flex-wrap: wrap; }
+  /* Util */
+  .mt4  { margin-top: 4px; }
+  .mt8  { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mt16 { margin-top: 16px; }
+  .mt24 { margin-top: 24px; }
+  .mt32 { margin-top: 32px; }
+  .mb4  { margin-bottom: 4px; }
+  .mb8  { margin-bottom: 8px; }
+  .mb12 { margin-bottom: 12px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb24 { margin-bottom: 24px; }
+  .mb32 { margin-bottom: 32px; }
+  .text-gold   { color: var(--gold); }
+  .text-cream  { color: var(--cream); }
+  .text-gray   { color: var(--gray); }
+  .text-green  { color: var(--green); }
+  .text-red    { color: var(--red); }
+  .text-accent { color: var(--accent); }
+  .text-center { text-align: center; }
+  .text-bold   { font-weight: bold; }
+  .text-sm     { font-size: 12px; }
+  .text-xs     { font-size: 11px; }
+  .text-lg     { font-size: 18px; }
+  .serif       { font-family: Georgia, serif; }
+  .lh18        { line-height: 1.8; }
+  .pre-line    { white-space: pre-line; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .flex-center  { display: flex; align-items: center; justify-content: center; }
+  .gap8  { gap: 8px; }
+  .gap12 { gap: 12px; }
+  /* Responsive */
+  @media (max-width: 500px) {
+    .logo-title  { font-size: 28px; }
+    .menu-grid   { grid-template-columns: 1fr 1fr; }
+    .stats-grid  { gap: 8px; }
+    .expl-grid   { grid-template-columns: 1fr; }
+    .concept-grid{ grid-template-columns: 1fr 1fr; }
+  }
+  /* Heading row in game */
+  .game-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .game-max { max-width: 640px; margin: 0 auto; }
+  /* Scroll helper */
+  .scroll-top-btn { position: fixed; bottom: 20px; right: 20px; background: var(--gold); color: var(--navy); border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; cursor: pointer; display: none; z-index: 100; }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="screen-login" class="screen active">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div style="width:100%;max-width:420px;">
+      <div id="logo-login"></div>
+      <div style="height:32px;"></div>
+      <div class="card">
+        <div class="text-center mb16">
+          <div class="text-xs text-gold" style="letter-spacing:3px;margin-bottom:8px;">捜査員登録</div>
+          <div class="text-cream" style="font-size:16px;">あなたの捜査員名を入力してください</div>
+        </div>
+        <input id="username-input" class="text-input" type="text" placeholder="例：山田 太郎" maxlength="20">
+        <button class="btn btn-primary btn-full" id="login-btn" disabled onclick="doLogin()">捜査局へ入局 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOP ===== -->
+<div id="screen-top" class="screen">
+  <div class="center-wrap">
+    <div id="logo-top"></div>
+    <div class="mt24 mb8 text-gray" style="font-size:13px;">捜査員：<span id="top-username" class="text-cream text-bold"></span></div>
+    <div id="top-hiscore" class="hiscore-tag" style="display:none;"></div>
+    <div class="menu-grid">
+      <button class="menu-btn" onclick="startGame('practice')" style="--hover:#4a90d9">
+        <div class="icon">📖</div>
+        <div class="label" style="color:#4a90d9;">練習モード</div>
+        <div class="sub">じっくり学ぶ</div>
+      </button>
+      <button class="menu-btn" onclick="startGame('challenge')">
+        <div class="icon">🔍</div>
+        <div class="label text-gold">本番モード</div>
+        <div class="sub">スコアに挑戦</div>
+      </button>
+      <button class="menu-btn" onclick="showScreen('howto')">
+        <div class="icon">📋</div>
+        <div class="label" style="color:#27ae60;">遊び方</div>
+        <div class="sub">ルール説明</div>
+      </button>
+      <button class="menu-btn" onclick="showScreen('files')">
+        <div class="icon">🗂️</div>
+        <div class="label" style="color:#8e44ad;">事件ファイル</div>
+        <div class="sub">事件一覧</div>
+      </button>
+    </div>
+    <div class="mt32 text-gray text-xs" style="letter-spacing:2px;">高校数学 数Ⅰ 集合と命題 学習アプリ</div>
+  </div>
+</div>
+
+<!-- ===== HOW TO ===== -->
+<div id="screen-howto" class="screen">
+  <div style="max-width:600px;margin:0 auto;padding-top:8px;">
+    <button class="btn btn-ghost mb16" onclick="showScreen('top')">← 戻る</button>
+    <div class="text-xs text-gold mb8" style="letter-spacing:3px;">CASE MANUAL</div>
+    <div class="serif text-cream mb24" style="font-size:24px;font-weight:bold;">遊び方・ルール説明</div>
+
+    <div class="card">
+      <div class="text-bold text-gold mb12">📌 ゲームの流れ</div>
+      <div id="howto-steps"></div>
+    </div>
+    <div class="card">
+      <div class="text-bold text-gold mb12">🎓 学習できる数学概念</div>
+      <div class="concept-grid" id="concept-grid"></div>
+    </div>
+    <div class="card">
+      <div class="text-bold text-gold mb12">🏆 本番モードのスコア</div>
+      <div class="text-cream lh18" style="font-size:14px;">
+        ・正解：<span class="text-gold">100点</span><br>
+        ・残り時間ボーナス：<span class="text-green">最大+100点</span><br>
+        ・不正解：<span class="text-gray">0点</span><br>
+        ・制限時間：<span class="text-accent">1問30秒</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="text-bold text-gold mb8">🎖️ ランク基準</div>
+      <div id="rank-table"></div>
+    </div>
+    <div class="mt24 text-center">
+      <button class="btn btn-primary" onclick="showScreen('top')">トップへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CASE FILES ===== -->
+<div id="screen-files" class="screen">
+  <div style="max-width:600px;margin:0 auto;padding-top:8px;">
+    <button class="btn btn-ghost mb16" onclick="showScreen('top')">← 戻る</button>
+    <div class="text-xs text-gold mb8" style="letter-spacing:3px;">CASE ARCHIVE</div>
+    <div class="serif text-cream mb24" style="font-size:24px;font-weight:bold;">事件ファイル一覧</div>
+    <div id="case-list"></div>
+  </div>
+</div>
+
+<!-- ===== CASE DETAIL ===== -->
+<div id="screen-casedetail" class="screen">
+  <div style="max-width:600px;margin:0 auto;padding-top:8px;">
+    <button class="btn btn-ghost mb16" onclick="showScreen('files')">← 事件ファイルへ</button>
+    <div id="casedetail-content"></div>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="screen-game" class="screen">
+  <div class="game-max">
+    <!-- Header -->
+    <div class="game-header">
+      <button class="btn btn-ghost" style="padding:8px 12px;font-size:13px;" onclick="confirmQuit()">✕</button>
+      <div id="game-mode-label" class="text-gold text-xs" style="letter-spacing:2px;"></div>
+      <div id="game-progress-label" class="text-gray" style="font-size:13px;"></div>
+    </div>
+    <!-- Progress bar -->
+    <div class="progress-wrap mb12"><div class="progress-fill" id="game-progress-bar" style="width:0%"></div></div>
+    <!-- Timer (challenge only) -->
+    <div id="timer-section" style="display:none;margin-bottom:12px;">
+      <div class="flex-between mb4">
+        <span class="text-gray text-sm">残り時間</span>
+        <span id="timer-label" class="text-bold" style="font-size:14px;color:var(--cream);">30秒</span>
+      </div>
+      <div class="timer-wrap"><div class="timer-fill" id="timer-fill" style="width:100%;background:var(--green);"></div></div>
+    </div>
+    <!-- Case header -->
+    <div class="mb8">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <span id="game-subtitle" class="text-gray text-xs" style="letter-spacing:2px;"></span>
+        <span id="game-type-tag"></span>
+      </div>
+      <div id="game-title" class="text-cream serif mb0" style="font-size:20px;font-weight:bold;"></div>
+    </div>
+    <!-- Overview -->
+    <div class="card"><div class="card-label">── 事件概要 ──</div><p id="game-overview" class="text-cream" style="font-size:13px;line-height:1.7;"></p></div>
+    <!-- Suspects -->
+    <div class="card"><div class="card-label">── 容疑者 ──</div><div class="suspects-grid" id="game-suspects"></div></div>
+    <!-- Testimonies -->
+    <div class="card"><div class="card-label">── 証言・条件 ──</div><div id="game-testimonies"></div></div>
+    <!-- Hint -->
+    <div class="hint-box" id="game-hint"></div>
+    <!-- Question -->
+    <div id="game-question" class="text-cream mb12" style="font-size:15px;font-weight:bold;padding:0 4px;"></div>
+    <!-- Choices -->
+    <div id="game-choices" class="mb16"></div>
+    <!-- Result banner -->
+    <div id="result-banner" style="display:none;" class="result-banner"></div>
+    <!-- Explanation -->
+    <div id="explanation-section" style="display:none;" class="card" style="border-color:rgba(201,168,76,0.27);">
+      <div class="card-label">── 捜査解説 ──</div>
+      <div class="expl-main">
+        <div id="expl-summary" class="text-gold text-bold mb8" style="font-size:13px;"></div>
+        <p id="expl-detail" class="text-cream pre-line" style="font-size:13px;line-height:1.8;"></p>
+      </div>
+      <div class="expl-math mb8">
+        <div class="text-bold mb4" style="color:#c39bd3;font-size:12px;">📐 数学の概念</div>
+        <div id="expl-math-text" class="text-cream text-sm"></div>
+      </div>
+      <div class="expl-grid">
+        <div class="expl-can">
+          <div class="text-bold mb4 text-xs" style="color:var(--green);">✅ 言えること</div>
+          <div id="expl-can" class="text-cream text-sm"></div>
+        </div>
+        <div class="expl-cant">
+          <div class="text-bold mb4 text-xs" style="color:var(--red);">❌ 言えないこと</div>
+          <div id="expl-cant" class="text-cream text-sm"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Nav -->
+    <div id="game-nav" class="nav-row" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ===== RESULT ===== -->
+<div id="screen-result" class="screen">
+  <div style="max-width:480px;margin:0 auto;padding-top:16px;">
+    <div class="text-center mb32">
+      <div class="text-xs text-gold mb8" style="letter-spacing:3px;">CASE CLOSED</div>
+      <div class="text-cream serif mb4" style="font-size:26px;font-weight:bold;">捜査完了</div>
+      <div class="text-gray" style="font-size:14px;"><span id="result-username"></span> 捜査員</div>
+    </div>
+    <div class="text-center mb24"><div id="rank-badge-wrap"></div></div>
+    <div class="card mb16"><div class="stats-grid" id="result-stats"></div></div>
+    <div class="card mb24">
+      <div class="card-label">── 問題別結果 ──</div>
+      <div id="result-rows"></div>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="showScreen('top')">トップへ戻る</button>
+      <button class="btn btn-primary" onclick="retryChallenge()">もう一度挑戦</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const CASES = [
+  {
+    id:1, title:"図書室のノート失踪事件", subtitle:"CASE FILE #001",
+    overview:"放課後、3年生の佐藤さんが図書室に大切な受験用ノートを忘れた。翌朝取りに行くと、ノートが消えていた。図書室には入館記録が残っている。",
+    suspects:[
+      {name:"田中",desc:"サッカー部3年",icon:"⚽"},
+      {name:"鈴木",desc:"図書委員2年",icon:"📚"},
+      {name:"山田",desc:"帰宅部1年",icon:"🎒"},
+      {name:"佐々木",desc:"美術部2年",icon:"🎨"}
+    ],
+    testimonies:[
+      "【条件1】犯人は必ず、放課後に図書室にいた。",
+      "【条件2】図書室にいた生徒は必ず、入館記録に名前が残っている。",
+      "【条件3】田中・山田・佐々木の名前は入館記録にある。鈴木の名前はない。"
+    ],
+    question:"犯人であると断定できる人物として正しいものを選べ。",
+    mathNote:"命題「犯人 → 図書室にいた → 入館記録にある」の連鎖を確認しよう。",
+    choices:[
+      {id:"a",text:"田中、山田、佐々木のいずれか"},
+      {id:"b",text:"鈴木"},
+      {id:"c",text:"全員が犯人の可能性あり"},
+      {id:"d",text:"田中のみ"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"「犯人 → 入館記録にある」という命題から、対偶「入館記録にない → 犯人でない」が真。",
+      detail:"条件1・2から「犯人 → 図書室にいた → 入館記録にある」という命題の連鎖が成立します。これの対偶は「入館記録にない → 犯人でない」。鈴木は入館記録にないため犯人ではありません。記録にある田中・山田・佐々木は候補です。",
+      mathConcept:"【対偶】命題「P → Q」が真なら、対偶「¬Q → ¬P」も真。",
+      canSay:"鈴木は犯人でない（対偶より）",
+      cannotSay:"田中・山田・佐々木の中で誰が犯人かは、この条件だけでは断定できない"
+    },
+    type:"deduction"
+  },
+  {
+    id:2, title:"理科準備室の鍵消失事件", subtitle:"CASE FILE #002",
+    overview:"理科準備室の鍵が職員室の鍵ボックスから消えた。鍵は職員室に入った人しか取り出せない。誰が鍵を持ち出したのか？",
+    suspects:[
+      {name:"中村先生",desc:"理科担当",icon:"🔬"},
+      {name:"高橋",desc:"生徒会長3年",icon:"🏫"},
+      {name:"伊藤",desc:"理科部部長2年",icon:"⚗️"},
+      {name:"渡辺",desc:"清掃当番1年",icon:"🧹"}
+    ],
+    testimonies:[
+      "【条件1】鍵を持っていた人は、必ず職員室に入っている。",
+      "【条件2】渡辺は職員室に入っていない。",
+      "【条件3】高橋は生徒会の仕事で職員室に入った。"
+    ],
+    question:"以下の推論のうち、必ず正しいといえるものはどれか？",
+    mathNote:"「P → Q」の対偶「¬Q → ¬P」を使おう。",
+    choices:[
+      {id:"a",text:"渡辺は鍵を持っていない"},
+      {id:"b",text:"高橋が鍵を持っている"},
+      {id:"c",text:"中村先生が鍵を持っている"},
+      {id:"d",text:"伊藤は職員室に入っていない"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"「鍵を持つ → 職員室に入った」の対偶「職員室に入っていない → 鍵を持っていない」が真。",
+      detail:"条件1の対偶「職員室に入っていない → 鍵を持っていない」が成立します。渡辺は条件2より職員室に入っていないので、鍵を持っていないと断定できます。高橋は職員室に入ったことは分かりますが、鍵を持っているかどうかは別問題です（十分条件ではない）。",
+      mathConcept:"【対偶】P→Q が真 ⟺ ¬Q→¬P が真",
+      canSay:"渡辺は鍵を持っていない",
+      cannotSay:"高橋が鍵を持っているとは言えない（職員室に入ることは必要条件だが十分条件ではない）"
+    },
+    type:"contrapositive"
+  },
+  {
+    id:3, title:"体育館倉庫の集合事件", subtitle:"CASE FILE #003",
+    overview:"体育倉庫に保管していたバスケットボールが1つ消えた。監視カメラの映像から、犯人の条件が3つ分かった。",
+    suspects:[
+      {name:"Aさん",desc:"バスケ部・放課後残留・白靴",icon:"🏀"},
+      {name:"Bさん",desc:"バスケ部・早退・黒靴",icon:"⚫"},
+      {name:"Cさん",desc:"サッカー部・放課後残留・白靴",icon:"⚽"},
+      {name:"Dさん",desc:"バスケ部・放課後残留・黒靴",icon:"🎽"}
+    ],
+    testimonies:[
+      "【集合X】放課後、学校に残っていた生徒：A, C, D",
+      "【集合Y】バスケ部に所属している生徒：A, B, D",
+      "【集合Z】白い靴を履いていた生徒：A, C",
+      "【犯人条件】犯人は X∩Y∩Z に属する。"
+    ],
+    question:"犯人として特定される人物は誰か？",
+    mathNote:"集合の共通部分 X∩Y∩Z を求めよう。",
+    choices:[
+      {id:"a",text:"Aさん"},
+      {id:"b",text:"Bさん"},
+      {id:"c",text:"Cさん"},
+      {id:"d",text:"Dさん"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"X∩Y∩Z は3つの集合すべてに属する要素。計算するとAのみが該当。",
+      detail:"X∩Y = {A,C,D}∩{A,B,D} = {A,D}。次に (X∩Y)∩Z = {A,D}∩{A,C} = {A}。よって犯人はAさんだけです。",
+      mathConcept:"【共通部分】A∩B = AにもBにも属する要素の集合",
+      canSay:"AさんはX、Y、Z全ての条件を満たす唯一の人物",
+      cannotSay:"他の3人はいずれか1つ以上の条件を満たしていない"
+    },
+    type:"sets"
+  },
+  {
+    id:4, title:"生徒会室の入室カード事件", subtitle:"CASE FILE #004",
+    overview:"生徒会室で重要な議事録が紛失した。生徒会室に入るには入室カードが必要だ。この条件から何が言えるか、論理的に考えてみよう。",
+    suspects:[
+      {name:"松本",desc:"生徒会副会長",icon:"📋"},
+      {name:"吉田",desc:"生徒会書記",icon:"✏️"},
+      {name:"小林",desc:"一般生徒",icon:"👤"},
+      {name:"加藤先生",desc:"顧問教師",icon:"👔"}
+    ],
+    testimonies:[
+      "【ルール】生徒会室に入るためには、入室カードを持っていることが必要である。",
+      "【証言】小林は入室カードを持っていない。",
+      "【証言】松本は入室カードを持っている。"
+    ],
+    question:"「入室カードを持っている」ことは、「生徒会室に入った」ことにとって何条件か？",
+    mathNote:"P（入室）とQ（カード保有）の関係を整理しよう。",
+    choices:[
+      {id:"a",text:"必要条件（だが十分条件ではない）"},
+      {id:"b",text:"十分条件（だが必要条件ではない）"},
+      {id:"c",text:"必要十分条件"},
+      {id:"d",text:"どちらでもない"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"「入室した → カードを持っている」が真。逆「カードを持っている → 入室した」は必ずしも真ではない。",
+      detail:"ルールより「生徒会室に入った(P) → 入室カードを持っている(Q)」が真。これはQがPの必要条件であることを意味します。しかし「カードを持っている → 必ず入室した」とは言えません（持っていても入らない場合がある）。よって必要条件ですが十分条件ではありません。",
+      mathConcept:"【必要条件・十分条件】P→Q が真：QはPの必要条件、PはQの十分条件",
+      canSay:"入室するためにはカードが必要（小林は入室できない）",
+      cannotSay:"カードがあれば必ず入室したとは言えない（松本はカードを持っているが入室したかは不明）"
+    },
+    type:"necessary_sufficient"
+  },
+  {
+    id:5, title:"校内放送の証言矛盾事件", subtitle:"CASE FILE #005",
+    overview:"音楽室のCDが持ち出された。4人の生徒が証言をしたが、その中に論理的におかしい推論が含まれている。どれが誤っているか見抜け！",
+    suspects:[
+      {name:"証人A",desc:"「逆は真とは限らない」",icon:"🗣️"},
+      {name:"証人B",desc:"「裏の話をしている」",icon:"💬"},
+      {name:"証人C",desc:"「対偶を使っている」",icon:"🧠"},
+      {name:"証人D",desc:"「逆を真と言っている」",icon:"❓"}
+    ],
+    testimonies:[
+      "【命題】音楽部員ならば、音楽室の鍵を知っている。（真とする）",
+      "【証人A】「音楽室の鍵を知らないなら、音楽部員ではない」",
+      "【証人B】「音楽部員でないなら、音楽室の鍵を知らない」",
+      "【証人C】「鍵を知っている人が必ずしも音楽部員とは限らない」",
+      "【証人D】「音楽室の鍵を知っているなら、音楽部員だ」"
+    ],
+    question:"元の命題から必ずしも正しいとは言えない推論をしているのは誰か？",
+    mathNote:"逆・裏・対偶のどれが真で、どれが偽の可能性があるか整理しよう。",
+    choices:[
+      {id:"a",text:"証人Aと証人D"},
+      {id:"b",text:"証人Bと証人D"},
+      {id:"c",text:"証人Cのみ"},
+      {id:"d",text:"証人Dのみ（証人Bも怪しい）"}
+    ],
+    correct:"b",
+    explanation:{
+      summary:"元の命題「音楽部員→鍵を知っている」が真のとき、対偶・裏・逆の真偽を確認しよう。",
+      detail:"元の命題P→Q「音楽部員→鍵を知っている」が真のとき：\n・逆Q→P「鍵を知っている→音楽部員」…必ずしも真ではない（証人D）\n・裏¬P→¬Q「音楽部員でない→鍵を知らない」…必ずしも真ではない（証人B）\n・対偶¬Q→¬P「鍵を知らない→音楽部員でない」…必ず真（証人A）\n証人Cは「逆は真とは限らない」という正しい指摘をしています。",
+      mathConcept:"【逆・裏・対偶】P→Q が真のとき、対偶¬Q→¬Pは必ず真。逆・裏は真とは限らない。",
+      canSay:"証人Aの推論（対偶）と証人Cの指摘は正しい",
+      cannotSay:"証人Bの裏、証人Dの逆は元の命題が真でも保証されない"
+    },
+    type:"converse_contrapositive"
+  },
+  {
+    id:6, title:"教室の座席割り当て謎事件", subtitle:"CASE FILE #006",
+    overview:"クラスの座席表が何者かに書き換えられた。犯人の特徴が条件として分かっている。集合を使って候補を絞り込もう。",
+    suspects:[
+      {name:"田村",desc:"眼鏡・男子・1年",icon:"👓"},
+      {name:"藤井",desc:"眼鏡なし・女子・1年",icon:"👧"},
+      {name:"原田",desc:"眼鏡・女子・2年",icon:"👩‍🎓"},
+      {name:"坂本",desc:"眼鏡なし・男子・1年",icon:"🧑"}
+    ],
+    testimonies:[
+      "【集合U】全容疑者：{田村, 藤井, 原田, 坂本}",
+      "【集合A】眼鏡をかけている生徒：{田村, 原田}",
+      "【集合B】1年生の生徒：{田村, 藤井, 坂本}",
+      "【条件】犯人は眼鏡をかけていて、かつ1年生である。"
+    ],
+    question:"犯人として可能性があるのは誰か？",
+    mathNote:"A∩B を求めよ。",
+    choices:[
+      {id:"a",text:"田村"},
+      {id:"b",text:"田村と原田"},
+      {id:"c",text:"田村と坂本"},
+      {id:"d",text:"藤井"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"A∩B = {田村,原田}∩{田村,藤井,坂本} = {田村}",
+      detail:"「眼鏡をかけていて、かつ1年生」は集合AとBの共通部分A∩Bです。A={田村,原田}、B={田村,藤井,坂本}なので、A∩B={田村}。田村だけが両方の条件を満たします。",
+      mathConcept:"【共通部分（積集合）】A∩B：AにもBにも属する要素だけを集めた集合",
+      canSay:"田村のみが2つの条件を同時に満たす",
+      cannotSay:"原田は眼鏡だが1年生でない。坂本・藤井は1年生だが眼鏡でない"
+    },
+    type:"sets"
+  },
+  {
+    id:7, title:"文化祭データ改ざん事件", subtitle:"CASE FILE #007",
+    overview:"文化祭の投票データが改ざんされた。「演劇に投票した生徒の集合」と「音楽に投票した生徒の集合」を使って論理を整理しよう。",
+    suspects:[
+      {name:"岡田",desc:"演劇好き",icon:"🎭"},
+      {name:"長谷川",desc:"音楽好き",icon:"🎵"},
+      {name:"三浦",desc:"両方好き",icon:"🎪"},
+      {name:"石川",desc:"どちらでもない",icon:"😐"}
+    ],
+    testimonies:[
+      "【集合P】演劇に投票した生徒：{岡田, 三浦}",
+      "【集合Q】音楽に投票した生徒：{長谷川, 三浦}",
+      "【条件】犯人は演劇にも音楽にも投票していない（PもQも属さない）。"
+    ],
+    question:"「PもQも属さない」を集合で表すと何か？また、犯人は誰か？",
+    mathNote:"補集合と共通部分・和集合の関係を考えよう。",
+    choices:[
+      {id:"a",text:"P∪Q の補集合（P̄∩Q̄）、犯人は石川"},
+      {id:"b",text:"P∩Q の補集合、犯人は三浦"},
+      {id:"c",text:"P∪Q、犯人は岡田か長谷川"},
+      {id:"d",text:"P̄∪Q̄、犯人は石川か岡田"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"「PでもなくQでもない」は P̄∩Q̄ = (P∪Q)の補集合（ド・モルガンの法則）。",
+      detail:"「PでもなくQでもない」は ¬P かつ ¬Q、つまり P̄∩Q̄ です。ド・モルガンの法則より P̄∩Q̄ = P∪Q の補集合とも表せます。P∪Q = {岡田,三浦,長谷川} なので、その補集合に属するのは石川だけ。",
+      mathConcept:"【ド・モルガンの法則】P̄∩Q̄ = (P∪Q)̄、P̄∪Q̄ = (P∩Q)̄",
+      canSay:"石川のみがP∪Qに属さない（補集合の要素）",
+      cannotSay:"三浦はP∩Qの要素だが犯人条件を満たさない"
+    },
+    type:"sets"
+  },
+  {
+    id:8, title:"修学旅行の班分け不正事件", subtitle:"CASE FILE #008",
+    overview:"修学旅行の班分け表が不正に変更された。証拠から命題の真偽を判断し、犯人像を絞り込もう。",
+    suspects:[
+      {name:"西田",desc:"実行委員長",icon:"⭐"},
+      {name:"村上",desc:"副実行委員",icon:"📝"},
+      {name:"川口",desc:"一般生徒",icon:"👤"},
+      {name:"橋本",desc:"一般生徒",icon:"👤"}
+    ],
+    testimonies:[
+      "【命題α】実行委員ならば、班分け表の編集権限がある。（真）",
+      "【命題β】西田・村上は実行委員である。",
+      "【証言】川口は「俺は実行委員じゃないから編集権限なんてない」と言った。"
+    ],
+    question:"川口の証言の論理的な問題点はどれか？",
+    mathNote:"「P → Q が真」のとき、「¬P → ¬Q（裏）」は真か？",
+    choices:[
+      {id:"a",text:"「実行委員でない → 編集権限なし」は命題αの裏であり、必ずしも真でない"},
+      {id:"b",text:"川口の証言は正しい。裏は常に真である"},
+      {id:"c",text:"命題αの対偶なので、川口の論理は正しい"},
+      {id:"d",text:"川口が実行委員かどうかは関係ない"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"川口の推論は命題αの「裏」であり、裏は元の命題が真でも必ずしも真ではない。",
+      detail:"命題α「実行委員(P)→編集権限あり(Q)」が真のとき、川口の主張「実行委員でない(¬P)→編集権限なし(¬Q)」は「裏」です。裏は元の命題と真偽が一致しないため、真とは限りません。実は川口も別の方法で権限を持っている可能性があります（例：特別な許可を得ているなど）。",
+      mathConcept:"【裏】P→Q が真でも、裏 ¬P→¬Q は必ずしも真ではない（対偶とは異なる）",
+      canSay:"川口の論理は「裏」の誤用（偽になり得る）",
+      cannotSay:"川口に編集権限がないとは断定できない"
+    },
+    type:"converse_contrapositive"
+  },
+  {
+    id:9, title:"数学テスト答案紛失事件", subtitle:"CASE FILE #009",
+    overview:"数学のテスト答案が1枚だけ先生の机から消えた。必要条件・十分条件の概念を使って状況を整理しよう。",
+    suspects:[
+      {name:"浜田",desc:"成績優秀",icon:"📊"},
+      {name:"南",desc:"要注意生徒",icon:"⚠️"},
+      {name:"上野",desc:"転入生",icon:"🆕"},
+      {name:"池田",desc:"常連委員",icon:"🏅"}
+    ],
+    testimonies:[
+      "【条件1】答案を持ち出すためには、鍵のかかった引き出しを開ける必要がある。",
+      "【条件2】引き出しを開けるためには、合鍵を持っているか、錠前の暗証番号を知っている必要がある。",
+      "【証言】南は合鍵も暗証番号も持っていない。",
+      "【証言】浜田は暗証番号を知っている。"
+    ],
+    question:"「暗証番号を知っている」ことは「答案を持ち出せる」ことの何条件か？",
+    mathNote:"P→Qのとき、QはPの何条件か整理しよう。",
+    choices:[
+      {id:"a",text:"必要条件（だが十分条件ではない）"},
+      {id:"b",text:"十分条件（だが必要条件ではない）"},
+      {id:"c",text:"必要十分条件"},
+      {id:"d",text:"どちらでもない"}
+    ],
+    correct:"b",
+    explanation:{
+      summary:"「暗証番号を知っている」→「引き出しを開けられる」→「持ち出せる」。しかし持ち出しには合鍵という別の経路もある。",
+      detail:"「暗証番号を知っている(Q)」ならば引き出しを開けられる、つまり「答案を持ち出せる(P)」は可能になります。Q→P が成立するので、QはPの十分条件です。ただし「合鍵があっても持ち出せる」ので、持ち出しに暗証番号は必須ではなく、必要条件ではありません。",
+      mathConcept:"【十分条件】Q→P が真のとき、QはPの十分条件（Pであることの十分な理由になる）",
+      canSay:"浜田は引き出しを開けられる可能性がある（十分条件を満たす）",
+      cannotSay:"南が持ち出したとも持ち出せないとも断定できない（条件を満たさないが不可能とは言えない）"
+    },
+    type:"necessary_sufficient"
+  },
+  {
+    id:10, title:"学級文庫コレクション消失事件", subtitle:"CASE FILE #010",
+    overview:"学級文庫から特定のシリーズ本がまとめて消えた。クラス名簿と条件から、論理的に犯人像を絞り込む最終決戦だ！",
+    suspects:[
+      {name:"木村",desc:"読書好き・男子・3班",icon:"📖"},
+      {name:"清水",desc:"読書好き・女子・1班",icon:"📗"},
+      {name:"阿部",desc:"スポーツ好き・男子・1班",icon:"🏃"},
+      {name:"中島",desc:"読書好き・女子・3班",icon:"📘"}
+    ],
+    testimonies:[
+      "【集合R】読書が好きな生徒：{木村, 清水, 中島}",
+      "【集合S】1班の生徒：{清水, 阿部}",
+      "【集合T】女子生徒：{清水, 中島}",
+      "【犯人の条件】読書好きで、かつ（1班または女子）"
+    ],
+    question:"犯人の集合を式で表すと R∩(S∪T) だが、これに属するのは誰か？",
+    mathNote:"分配法則 R∩(S∪T) = (R∩S)∪(R∩T) を使って計算しよう。",
+    choices:[
+      {id:"a",text:"清水と中島"},
+      {id:"b",text:"清水のみ"},
+      {id:"c",text:"木村と清水"},
+      {id:"d",text:"清水・中島・木村の全員"}
+    ],
+    correct:"a",
+    explanation:{
+      summary:"R∩(S∪T) = (R∩S)∪(R∩T) = {清水}∪{清水,中島} = {清水,中島}",
+      detail:"分配法則より R∩(S∪T) = (R∩S)∪(R∩T)。\nR∩S = {木村,清水,中島}∩{清水,阿部} = {清水}\nR∩T = {木村,清水,中島}∩{清水,中島} = {清水,中島}\n(R∩S)∪(R∩T) = {清水}∪{清水,中島} = {清水,中島}",
+      mathConcept:"【分配法則】A∩(B∪C) = (A∩B)∪(A∩C)",
+      canSay:"清水と中島が全ての犯人条件を満たす",
+      cannotSay:"木村は読書好きだが1班でも女子でもないため条件を満たさない"
+    },
+    type:"sets"
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  screen: 'login',
+  username: '',
+  gameMode: null,      // 'practice' | 'challenge'
+  qIndex: 0,
+  answered: false,
+  selected: null,
+  scores: [],
+  results: [],
+  timeLeft: 30,
+  timerInterval: null,
+  showExpl: false,
+};
+const TIME_LIMIT = 30;
+
+// ============================================================
+// TYPE TAG CONFIG
+// ============================================================
+const TYPE_TAGS = {
+  deduction:             {label:"推論",            color:"#4a90d9"},
+  contrapositive:        {label:"対偶",            color:"#8e44ad"},
+  sets:                  {label:"集合",            color:"#27ae60"},
+  necessary_sufficient:  {label:"必要/十分",       color:"#e67e22"},
+  converse_contrapositive:{label:"逆・裏・対偶",   color:"#c0392b"},
+};
+
+// ============================================================
+// RANK
+// ============================================================
+function getRank(score, total) {
+  const pct = total > 0 ? score / (total * 200) : 0;
+  if (pct >= 0.85) return {rank:"S", label:"名探偵",     color:"#f1c40f"};
+  if (pct >= 0.70) return {rank:"A", label:"敏腕刑事",   color:"#27ae60"};
+  if (pct >= 0.50) return {rank:"B", label:"見習い探偵", color:"#4a90d9"};
+  return                  {rank:"C", label:"捜査開始",   color:"#e67e22"};
+}
+
+// ============================================================
+// LOGO HELPER
+// ============================================================
+function renderLogo(containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `
+    <div class="logo-subtitle">Detective Academy</div>
+    <div class="logo-title">論理探偵</div>
+    <div class="logo-divider">─── LOGIC DETECTIVE ───</div>
+  `;
+}
+
+// ============================================================
+// SCREEN SWITCH
+// ============================================================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+  state.screen = name;
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+(function initLogin() {
+  renderLogo('logo-login');
+  const inp = document.getElementById('username-input');
+  const btn = document.getElementById('login-btn');
+  const saved = localStorage.getItem('ld_username') || '';
+  if (saved) { inp.value = saved; btn.disabled = false; }
+  inp.addEventListener('input', () => { btn.disabled = inp.value.trim() === ''; });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim()) doLogin(); });
+})();
+
+function doLogin() {
+  const name = document.getElementById('username-input').value.trim();
+  if (!name) return;
+  state.username = name;
+  localStorage.setItem('ld_username', name);
+  renderTop();
+  showScreen('top');
+}
+
+// ============================================================
+// TOP
+// ============================================================
+function renderTop() {
+  renderLogo('logo-top');
+  document.getElementById('top-username').textContent = state.username;
+  const hi = parseInt(localStorage.getItem('ld_hiscore') || '0');
+  const hiEl = document.getElementById('top-hiscore');
+  if (hi > 0) { hiEl.style.display = ''; hiEl.textContent = '🏆 最高スコア：' + hi + '点'; }
+  else { hiEl.style.display = 'none'; }
+}
+
+// ============================================================
+// HOW TO
+// ============================================================
+(function initHowTo() {
+  const steps = ["探偵として事件を調査する","証言・条件を読んで推理する","4択または3択から答えを選ぶ","正解後に数学の解説を確認する"];
+  const stepsEl = document.getElementById('howto-steps');
+  stepsEl.innerHTML = steps.map((s,i) => `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+      <div style="background:var(--gold);color:var(--navy);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex-shrink:0;">${i+1}</div>
+      <div class="text-cream" style="font-size:14px;">${s}</div>
+    </div>
+  `).join('');
+
+  const concepts = [
+    {icon:"🔗",title:"命題・真偽",desc:"「P→Q」形式の命題の真偽を判断する"},
+    {icon:"🔄",title:"逆・裏・対偶",desc:"「P→Q」の逆・裏・対偶を見抜く"},
+    {icon:"⚖️",title:"必要/十分条件",desc:"PとQの関係から条件の種類を判定"},
+    {icon:"∩",title:"集合演算",desc:"∩・∪・補集合を使って候補を絞る"},
+  ];
+  document.getElementById('concept-grid').innerHTML = concepts.map(c => `
+    <div class="concept-card">
+      <div class="c-icon">${c.icon}</div>
+      <div class="c-title">${c.title}</div>
+      <div class="c-desc">${c.desc}</div>
+    </div>
+  `).join('');
+
+  const ranks = [
+    {r:"S",l:"名探偵",c:"#f1c40f",p:"85%以上"},
+    {r:"A",l:"敏腕刑事",c:"#27ae60",p:"70%以上"},
+    {r:"B",l:"見習い探偵",c:"#4a90d9",p:"50%以上"},
+    {r:"C",l:"捜査開始",c:"#e67e22",p:"50%未満"},
+  ];
+  document.getElementById('rank-table').innerHTML = ranks.map(rk => `
+    <div class="rank-row">
+      <div class="rank-chip" style="background:${rk.c};color:var(--navy);">${rk.r}</div>
+      <span class="text-cream" style="font-size:14px;">${rk.l}</span>
+      <span class="text-gray text-sm" style="margin-left:auto;">${rk.p}</span>
+    </div>
+  `).join('');
+})();
+
+// ============================================================
+// CASE FILES
+// ============================================================
+(function initCaseFiles() {
+  const list = document.getElementById('case-list');
+  list.innerHTML = CASES.map(c => {
+    const tag = TYPE_TAGS[c.type] || {label:c.type, color:'#8899aa'};
+    return `
+      <button class="casefile-item" onclick="viewCaseDetail(${c.id})">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span class="text-gray text-xs" style="letter-spacing:2px;">${c.subtitle}</span>
+          <span class="case-tag" style="background:${tag.color}22;color:${tag.color};border:1px solid ${tag.color}55;">${tag.label}</span>
+        </div>
+        <div class="text-cream text-bold" style="font-size:16px;">${c.title}</div>
+        <div class="text-gray text-sm mt4">${c.overview.slice(0,50)}…</div>
+      </button>
+    `;
+  }).join('');
+})();
+
+function viewCaseDetail(id) {
+  const c = CASES.find(x => x.id === id);
+  if (!c) return;
+  const tag = TYPE_TAGS[c.type] || {label:c.type, color:'#8899aa'};
+  const choiceText = c.choices.find(ch => ch.id === c.correct)?.text || '';
+  document.getElementById('casedetail-content').innerHTML = `
+    <div class="text-xs text-gold mb4" style="letter-spacing:3px;">${c.subtitle}</div>
+    <div class="text-cream serif mb4" style="font-size:22px;font-weight:bold;">${c.title}</div>
+    <div class="mb16">
+      <span class="case-tag" style="background:${tag.color}22;color:${tag.color};border:1px solid ${tag.color}55;">${tag.label}</span>
+    </div>
+    <div class="card">
+      <div class="card-label">── 事件概要 ──</div>
+      <p class="text-cream" style="font-size:14px;line-height:1.7;">${c.overview}</p>
+    </div>
+    <div class="card">
+      <div class="card-label">── 容疑者 ──</div>
+      <div class="suspects-grid">
+        ${c.suspects.map(s=>`<div class="suspect-card"><div class="s-icon">${s.icon}</div><div class="s-name">${s.name}</div><div class="s-desc">${s.desc}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">── 証言・条件 ──</div>
+      ${c.testimonies.map(t=>`<div class="testimony">${t}</div>`).join('')}
+    </div>
+    <div class="card" style="border-color:rgba(201,168,76,0.27);">
+      <div class="card-label">── 解説 ──</div>
+      <div class="expl-main">
+        <div class="text-gold text-bold mb8" style="font-size:13px;">✅ 正解：${choiceText}</div>
+        <p class="text-cream pre-line" style="font-size:13px;line-height:1.8;">${c.explanation.detail}</p>
+      </div>
+      <div class="expl-math">
+        <div class="text-bold mb4 text-xs" style="color:#c39bd3;">📐 数学の概念</div>
+        <div class="text-cream text-sm">${c.explanation.mathConcept}</div>
+      </div>
+    </div>
+  `;
+  showScreen('casedetail');
+}
+
+// ============================================================
+// GAME
+// ============================================================
+function startGame(mode) {
+  state.gameMode = mode;
+  state.qIndex = 0;
+  state.answered = false;
+  state.selected = null;
+  state.scores = [];
+  state.results = [];
+  state.showExpl = false;
+  clearInterval(state.timerInterval);
+  renderQuestion();
+  showScreen('game');
+}
+
+function renderQuestion() {
+  const c = CASES[state.qIndex];
+  const isChallenge = state.gameMode === 'challenge';
+  const tag = TYPE_TAGS[c.type] || {label:c.type, color:'#8899aa'};
+
+  // Header
+  document.getElementById('game-mode-label').textContent = isChallenge ? '🔍 本番モード' : '📖 練習モード';
+  document.getElementById('game-progress-label').textContent = `${state.qIndex + 1} / ${CASES.length}`;
+
+  // Progress bar
+  document.getElementById('game-progress-bar').style.width = `${(state.qIndex / CASES.length) * 100}%`;
+
+  // Timer
+  const timerSec = document.getElementById('timer-section');
+  if (isChallenge) {
+    timerSec.style.display = '';
+    state.timeLeft = TIME_LIMIT;
+    updateTimerUI();
+    startTimer();
+  } else {
+    timerSec.style.display = 'none';
+  }
+
+  // Case info
+  document.getElementById('game-subtitle').textContent = c.subtitle;
+  document.getElementById('game-type-tag').innerHTML = `<span class="case-tag" style="background:${tag.color}22;color:${tag.color};border:1px solid ${tag.color}55;">${tag.label}</span>`;
+  document.getElementById('game-title').textContent = c.title;
+  document.getElementById('game-overview').textContent = c.overview;
+
+  // Suspects
+  document.getElementById('game-suspects').innerHTML = c.suspects.map(s => `
+    <div class="suspect-card"><div class="s-icon">${s.icon}</div><div class="s-name">${s.name}</div><div class="s-desc">${s.desc}</div></div>
+  `).join('');
+
+  // Testimonies
+  document.getElementById('game-testimonies').innerHTML = c.testimonies.map(t => `<div class="testimony">${t}</div>`).join('');
+
+  // Hint
+  document.getElementById('game-hint').textContent = '📐 ヒント：' + c.mathNote;
+
+  // Question
+  document.getElementById('game-question').textContent = '❓ ' + c.question;
+
+  // Choices
+  renderChoices(false, null);
+
+  // Hide result/expl/nav
+  document.getElementById('result-banner').style.display = 'none';
+  document.getElementById('explanation-section').style.display = 'none';
+  document.getElementById('game-nav').style.display = 'none';
+
+  state.answered = false;
+  state.selected = null;
+  state.showExpl = false;
+}
+
+function renderChoices(answered, selected) {
+  const c = CASES[state.qIndex];
+  const container = document.getElementById('game-choices');
+  container.innerHTML = c.choices.map(ch => {
+    let cls = 'choice-btn';
+    let mark = '';
+    if (answered) {
+      if (ch.id === c.correct) { cls += ' correct'; mark = '<span class="choice-mark">✅</span>'; }
+      else if (ch.id === selected && ch.id !== c.correct) { cls += ' wrong'; mark = '<span class="choice-mark">❌</span>'; }
+    }
+    return `
+      <button class="${cls}" onclick="handleAnswer('${ch.id}')" ${answered ? 'disabled' : ''}>
+        <span class="choice-id">${ch.id.toUpperCase()}</span>
+        <span style="flex:1;">${ch.text}</span>
+        ${mark}
+      </button>
+    `;
+  }).join('');
+}
+
+function handleAnswer(choiceId) {
+  if (state.answered) return;
+  clearInterval(state.timerInterval);
+  state.answered = true;
+  state.selected = choiceId;
+
+  const c = CASES[state.qIndex];
+  const isCorrect = choiceId === c.correct;
+  const isChallenge = state.gameMode === 'challenge';
+
+  let score = 0;
+  if (isCorrect) {
+    score = 100;
+    if (isChallenge) score += Math.round((state.timeLeft / TIME_LIMIT) * 100);
+  }
+  state.scores.push(score);
+  state.results.push({caseId: c.id, correct: isCorrect, score});
+
+  // Re-render choices with feedback
+  renderChoices(true, choiceId);
+
+  // Result banner
+  const banner = document.getElementById('result-banner');
+  banner.style.display = '';
+  if (isCorrect) {
+    banner.style.background = 'rgba(39,174,96,0.2)';
+    banner.style.border = '1px solid var(--green)';
+    banner.style.color = '#2ecc71';
+    banner.textContent = '🎉 正解！' + (isChallenge ? `  ＋${score}点` : '');
+  } else {
+    banner.style.background = 'rgba(192,57,43,0.2)';
+    banner.style.border = '1px solid var(--red)';
+    banner.style.color = '#e74c3c';
+    banner.textContent = '❌ 不正解';
+  }
+
+  // Explanation
+  if (isChallenge || state.showExpl) {
+    showExplanation();
+  }
+
+  // Nav buttons
+  renderNavButtons();
+}
+
+function showExplanation() {
+  const c = CASES[state.qIndex];
+  state.showExpl = true;
+  document.getElementById('explanation-section').style.display = '';
+  document.getElementById('expl-summary').textContent = c.explanation.summary;
+  document.getElementById('expl-detail').textContent = c.explanation.detail;
+  document.getElementById('expl-math-text').textContent = c.explanation.mathConcept;
+  document.getElementById('expl-can').textContent = c.explanation.canSay;
+  document.getElementById('expl-cant').textContent = c.explanation.cannotSay;
+  renderNavButtons();
+}
+
+function renderNavButtons() {
+  const navEl = document.getElementById('game-nav');
+  navEl.style.display = '';
+  const isLast = state.qIndex + 1 >= CASES.length;
+  const nextLabel = isLast ? '結果を見る →' : '次の事件 →';
+  let html = '';
+  if (state.gameMode === 'practice' && !state.showExpl) {
+    html += `<button class="btn btn-secondary" onclick="showExplanationBtn()">解説を見る</button>`;
+  }
+  html += `<button class="btn btn-primary" onclick="nextQuestion()" style="min-width:140px;">${nextLabel}</button>`;
+  navEl.innerHTML = html;
+}
+
+function showExplanationBtn() {
+  showExplanation();
+}
+
+function nextQuestion() {
+  if (state.qIndex + 1 >= CASES.length) {
+    renderResult();
+    showScreen('result');
+  } else {
+    state.qIndex++;
+    renderQuestion();
+    window.scrollTo(0, 0);
+  }
+}
+
+// ============================================================
+// TIMER
+// ============================================================
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timeLeft = TIME_LIMIT;
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    updateTimerUI();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      handleAnswer('__timeout__');
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const pct = Math.max(0, (state.timeLeft / TIME_LIMIT) * 100);
+  const fill = document.getElementById('timer-fill');
+  const label = document.getElementById('timer-label');
+  if (!fill || !label) return;
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)';
+  label.style.color = pct > 20 ? 'var(--cream)' : 'var(--red)';
+  label.textContent = state.timeLeft + '秒';
+}
+
+function confirmQuit() {
+  clearInterval(state.timerInterval);
+  showScreen('top');
+}
+
+// ============================================================
+// RESULT
+// ============================================================
+function renderResult() {
+  clearInterval(state.timerInterval);
+  const total = state.scores.reduce((a,b) => a+b, 0);
+  const correct = state.results.filter(r => r.correct).length;
+  const pct = Math.round((correct / CASES.length) * 100);
+  const rankInfo = getRank(total, CASES.length);
+
+  // Save hiscore
+  const prev = parseInt(localStorage.getItem('ld_hiscore') || '0');
+  if (total > prev) localStorage.setItem('ld_hiscore', String(total));
+
+  document.getElementById('result-username').textContent = state.username;
+
+  // Rank badge
+  document.getElementById('rank-badge-wrap').innerHTML = `
+    <div class="rank-badge" style="background:${rankInfo.color}22;border-color:${rankInfo.color};">
+      <div class="rank-letter" style="color:${rankInfo.color};">${rankInfo.rank}</div>
+      <div class="rank-label" style="color:${rankInfo.color};">${rankInfo.label}</div>
+    </div>
+  `;
+
+  // Stats
+  document.getElementById('result-stats').innerHTML = `
+    <div><div class="stat-val text-gold">${total}</div><div class="stat-lbl">総合得点</div></div>
+    <div><div class="stat-val text-green">${correct}/${CASES.length}</div><div class="stat-lbl">正解数</div></div>
+    <div><div class="stat-val text-accent">${pct}%</div><div class="stat-lbl">正答率</div></div>
+  `;
+
+  // Per-question rows
+  document.getElementById('result-rows').innerHTML = state.results.map((r,i) => `
+    <div class="q-result-row">
+      <span class="text-gray text-sm">事件 #${i+1}</span>
+      <span class="text-cream" style="font-size:13px;flex:1;margin-left:12px;">${CASES[i]?.title.slice(0,12)}…</span>
+      <span style="color:${r.correct ? 'var(--green)' : 'var(--red)'};font-weight:bold;font-size:13px;">
+        ${r.correct ? '✅' : '❌'} ${r.score}点
+      </span>
+    </div>
+  `).join('');
+}
+
+function retryChallenge() {
+  renderTop();
+  startGame('challenge');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  renderLogo('logo-login');
+  // Pre-fill saved username
+  const saved = localStorage.getItem('ld_username') || '';
+  if (saved) {
+    document.getElementById('username-input').value = saved;
+    document.getElementById('login-btn').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
